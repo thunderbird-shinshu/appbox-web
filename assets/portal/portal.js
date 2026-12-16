@@ -262,14 +262,27 @@
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 3000);
     try {
-      const response = await fetch("./portal-config.json", {
-        cache: "no-cache",
-        headers: { Accept: "application/json" },
-        signal: controller.signal
-      });
-      if (response.status === 404) return;
-      if (!response.ok) throw new ConfigError(`HTTP ${response.status}`);
-      applyConfig(await response.json());
+      if (window.location.protocol === "file:") {
+        // file:// では fetch() で JSON 設定を読めないため、
+        // ZIP同梱の既定設定で、リポジトリに本体がないアプリを非表示にします。
+        applyConfig({
+          schemaVersion: 1,
+          apps: {
+            attendance: { status: "hidden" },
+            schedule: { status: "hidden" }
+          }
+        });
+        setNotice("ローカル起動では管理設定を読み込まず、ZIP同梱の表示設定を適用しています。");
+      } else {
+        const response = await fetch("./portal-config.json", {
+          cache: "no-cache",
+          headers: { Accept: "application/json" },
+          signal: controller.signal
+        });
+        if (response.status === 404) return;
+        if (!response.ok) throw new ConfigError(`HTTP ${response.status}`);
+        applyConfig(await response.json());
+      }
     } catch (error) {
       console.error("[portal-config] 設定を読み込めませんでした。", error);
       setNotice("設定を読み込めなかったため、同梱構成で表示しています。");
