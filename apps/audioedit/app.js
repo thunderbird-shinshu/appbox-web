@@ -3,7 +3,19 @@
   const core = window.AudioEditCore, WorkerClient = window.AudioEditWorker;
   const $ = id => document.getElementById(id);
   if (!core || !WorkerClient || !$("audio-file") || !window.AppBox?.utilities) return;
-  const runner = new WorkerClient.Runner(() => new window.Worker("./audio-worker.bundle.js?v=1"));
+  function createAudioWorker() {
+    const source = window.AppBoxAudioWorkerSource;
+    if (typeof source !== "string") throw new Error("音声処理用ファイルが見つかりません。ZIPを再展開してください。");
+    const url = window.URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+    let worker;
+    try { worker = new window.Worker(url); }
+    catch (error) { window.URL.revokeObjectURL(url); throw error; }
+    const revoke = () => window.URL.revokeObjectURL(url);
+    worker.addEventListener("message", revoke, { once: true });
+    worker.addEventListener("error", revoke, { once: true });
+    return worker;
+  }
+  const runner = new WorkerClient.Runner(createAudioWorker);
   const input = $("source-audio"), preview = $("result-audio");
   let file = null, info = null, history = null, result = null, sourceURL = null, resultURL = null;
   let busy = false, generation = 0, saved = "", dragging = false, lastAnnounced = -1, lastTimeSide = "start";
