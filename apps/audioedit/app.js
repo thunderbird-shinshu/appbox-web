@@ -3,7 +3,7 @@
   const core = window.AudioEditCore, WorkerClient = window.AudioEditWorker;
   const $ = id => document.getElementById(id);
   if (!core || !WorkerClient || !$("audio-file") || !window.AppBox?.utilities) return;
-  const runner = new WorkerClient.Runner(() => new window.Worker("./audio-worker.bundle.js"));
+  const runner = new WorkerClient.Runner(() => new window.Worker("./audio-worker.bundle.js?v=1"));
   const input = $("source-audio"), preview = $("result-audio");
   let file = null, info = null, history = null, result = null, sourceURL = null, resultURL = null;
   let busy = false, generation = 0, saved = "", dragging = false, lastAnnounced = -1, lastTimeSide = "start";
