@@ -4,7 +4,19 @@
   const $ = id => document.getElementById(id);
   if (!core || !utilities || !window.VideoEditWorker || !$("source-video")) return;
   const player = $("source-video"), overlay = $("crop-overlay"), controls = $("edit-controls");
-  const runner = new window.VideoEditWorker.Runner(() => new Worker(new URL("./video-worker.js?v=c1adbab0", window.location.href), { type: "module" }));
+  function createVideoWorker() {
+    const source = window.AppBoxVideoWorkerSource;
+    if (typeof source !== "string") throw new Error("動画処理用ファイルが見つかりません。ZIPを再展開してください。");
+    const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+    let worker;
+    try { worker = new Worker(url); }
+    catch (error) { URL.revokeObjectURL(url); throw error; }
+    const revoke = () => URL.revokeObjectURL(url);
+    worker.addEventListener("message", revoke, { once: true });
+    worker.addEventListener("error", revoke, { once: true });
+    return worker;
+  }
+  const runner = new window.VideoEditWorker.Runner(createVideoWorker);
   const canExport = window.isSecureContext && typeof window.VideoEncoder === "function"
     && typeof window.VideoDecoder === "function" && typeof window.Worker === "function";
   let file = null, info = null, inputUrl = null, resultUrl = null, busy = false, baseline = "";

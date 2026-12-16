@@ -1,0 +1,42 @@
+name: Build ZIP-compatible media workers
+
+on:
+  push:
+    branches:
+      - feat/file-worker-bundles
+    paths:
+      - "apps/audioedit/**"
+      - "apps/videoedit/**"
+      - "scripts/build-file-workers.sh"
+      - ".github/workflows/build-file-workers.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/file-worker-bundles
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build blob-worker source files
+        run: bash scripts/build-file-workers.sh
+      - name: Commit generated worker sources
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/audioedit/audio-worker-source.js apps/videoedit/video-worker-source.js
+          if git diff --cached --quiet; then
+            echo "Generated worker sources are already up to date."
+            exit 0
+          fi
+          git commit -m "build: generate blob-worker source files [skip ci]"
+          git push origin HEAD:feat/file-worker-bundles
