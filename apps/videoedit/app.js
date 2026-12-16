@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   if (!core || !utilities || !window.VideoEditWorker || !$("source-video")) return;
   const player = $("source-video"), overlay = $("crop-overlay"), controls = $("edit-controls");
-  const runner = new window.VideoEditWorker.Runner(() => new Worker(new URL("./video-worker.js?v=c1adbab0", window.location.href), { type: "module" }));
+  const runner = new window.VideoEditWorker.Runner(() => new Worker("./video-worker.bundle.js"));
   const canExport = window.isSecureContext && typeof window.VideoEncoder === "function"
     && typeof window.VideoDecoder === "function" && typeof window.Worker === "function";
   let file = null, info = null, inputUrl = null, resultUrl = null, busy = false, baseline = "";
